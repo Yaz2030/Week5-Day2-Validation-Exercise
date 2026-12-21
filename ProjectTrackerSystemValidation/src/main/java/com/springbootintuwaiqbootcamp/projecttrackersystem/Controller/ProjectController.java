@@ -37,6 +37,7 @@ public class ProjectController {
 
         for (Project p : projects){
             if (p.getID().equalsIgnoreCase(ID)){
+                project.setID(p.getID());
                 projects.set(projects.indexOf(p), project);
                 return ResponseEntity.status(200).body(new ApiResponse("Updated successfully"));
             }

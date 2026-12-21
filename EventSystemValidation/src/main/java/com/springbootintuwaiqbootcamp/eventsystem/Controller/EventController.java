@@ -3,6 +3,9 @@ package com.springbootintuwaiqbootcamp.eventsystem.Controller;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.springbootintuwaiqbootcamp.eventsystem.Api.ApiResponse;
 import com.springbootintuwaiqbootcamp.eventsystem.Model.Event;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDateTime;
@@ -12,57 +15,72 @@ import java.util.ArrayList;
 @RequestMapping("/api/v1/event-system")
 public class EventController {
     ArrayList<Event> events = new ArrayList<>();
-    private int nextID = 1;
+
 
     @PostMapping("/add-event")
-    public ApiResponse addEvent(@RequestBody Event event){
-        event.setID(String.valueOf(nextID));
+    public ResponseEntity<?> addEvent(@RequestBody @Valid Event event, Errors errors){
+        if (errors.hasErrors()){
+            return ResponseEntity.status(400).body(errors.getFieldError().getDefaultMessage());
+        }
         events.add(event);
-        nextID++;
-        return new ApiResponse("Added Successfully");
+        return ResponseEntity.status(201).body(new ApiResponse("Added Successfully"));
     }
 
     @GetMapping("/events")
-    public ArrayList<Event> getAllEvents(){
-        return events;
+    public ResponseEntity<?> getAllEvents(){
+        return ResponseEntity.status(200).body(events);
     }
 
 
-    @PutMapping("/update-event/{index}")
-    public ApiResponse updateEvent(@PathVariable int index,@RequestBody Event event){
-        try {
-            event.setID(events.get(index).getID());
-            events.set(index, event);
-            return new ApiResponse("Updated successfully");
-        }catch (IndexOutOfBoundsException e){
-            return new ApiResponse(e.getMessage());
+    @PutMapping("/update-event/{ID}")
+    public ResponseEntity<?> updateEvent(@PathVariable String ID,@RequestBody @Valid Event event, Errors errors){
+        if (errors.hasErrors()){
+            return ResponseEntity.status(400).body(errors.getFieldError().getDefaultMessage());
         }
-    }
-
-    @DeleteMapping("/delete-event/{index}")
-    public ApiResponse deleteEvent(@PathVariable int index){
-        try {
-            events.remove(index);
-            return new ApiResponse("Deleted successfully");
-        }catch (IndexOutOfBoundsException e){
-            return new ApiResponse(e.getMessage());
+        for (Event e : events){
+            if (e.getID().equalsIgnoreCase(ID)){
+                event.setID(e.getID());
+                events.set(events.indexOf(e), event);
+                return ResponseEntity.status(200).body(new ApiResponse("Updated successfully"));
+            }
         }
+            return ResponseEntity.status(404).body(new ApiResponse("Event not found"));
 
     }
 
-    @PutMapping("/change-capacity/{index}")
-    public ApiResponse changeCapacity(@PathVariable int index, @RequestBody int capacity){
-        events.get(index).setCapacity(capacity);
-        return new ApiResponse("Capacity changed successfully");
+    @DeleteMapping("/delete-event/{ID}")
+    public ResponseEntity<?> deleteEvent(@PathVariable String ID){
+        for (Event event : events){
+            if (event.getID().equalsIgnoreCase(ID)){
+                events.remove(event);
+                return ResponseEntity.status(200).body(new ApiResponse("Deleted successfully"));
+            }
+        }
+        return ResponseEntity.status(404).body(new ApiResponse("Event not found!"));
+
+    }
+
+    @PutMapping("/change-capacity/{ID}")
+    public ResponseEntity<?> changeCapacity(@PathVariable String ID, @RequestBody int capacity){
+        if (capacity <= 25){
+            return ResponseEntity.status(400).body(new ApiResponse("capacity must be more than 25"));
+        }
+        for (Event event : events){
+            if (event.getID().equalsIgnoreCase(ID)){
+                event.setCapacity(capacity);
+                return ResponseEntity.status(200).body(new ApiResponse("Capacity changed successfully"));
+            }
+        }
+        return ResponseEntity.status(404).body(new ApiResponse("Event not found!"));
     }
 
     @GetMapping("/event-by-id/{id}")
-    public Event searchByID(@PathVariable String id){
+    public ResponseEntity<?> searchByID(@PathVariable String id){
         for (Event event : events){
             if (event.getID().equals(id)){
-                return event;
+                return ResponseEntity.status(200).body(event);
             }
         }
-        return null;
+        return ResponseEntity.status(404).body(new ApiResponse("Event not found!"));
     }
 }
